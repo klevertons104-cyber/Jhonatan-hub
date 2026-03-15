@@ -1,0 +1,98 @@
+local player = game.Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+
+local character = player.Character or player.CharacterAdded:Wait()
+local root = character:WaitForChild("HumanoidRootPart")
+
+local auto = false
+local checkpoints = {}
+
+-- pegar checkpoints
+for _,v in pairs(workspace:GetDescendants()) do
+	if v:IsA("SpawnLocation") then
+		table.insert(checkpoints,v)
+	end
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Parent = player.PlayerGui
+
+-- menu circular
+local hub = Instance.new("TextButton")
+hub.Parent = gui
+hub.Size = UDim2.new(0,80,0,80)
+hub.Position = UDim2.new(0.1,0,0.5,0)
+hub.Text = "HUB"
+hub.BackgroundColor3 = Color3.fromRGB(0,0,0)
+hub.TextColor3 = Color3.new(1,1,1)
+hub.Active = true
+hub.Draggable = true
+
+local corner = Instance.new("UICorner",hub)
+corner.CornerRadius = UDim.new(1,0)
+
+-- painel
+local painel = Instance.new("Frame")
+painel.Parent = gui
+painel.Size = UDim2.new(0,220,0,140)
+painel.Position = UDim2.new(0.35,0,0.4,0)
+painel.BackgroundColor3 = Color3.fromRGB(40,40,40)
+painel.Visible = false
+painel.Active = true
+painel.Draggable = true
+
+local corner2 = Instance.new("UICorner",painel)
+
+hub.MouseButton1Click:Connect(function()
+	painel.Visible = not painel.Visible
+end)
+
+-- botão auto checkpoint
+local autoBtn = Instance.new("TextButton")
+autoBtn.Parent = painel
+autoBtn.Size = UDim2.new(1,-20,0,50)
+autoBtn.Position = UDim2.new(0,10,0,20)
+autoBtn.Text = "Auto Checkpoint: OFF"
+autoBtn.BackgroundColor3 = Color3.fromRGB(70,70,70)
+autoBtn.TextColor3 = Color3.new(1,1,1)
+
+local corner3 = Instance.new("UICorner",autoBtn)
+
+-- função ir checkpoint
+local function irCheckpoint(cp)
+
+	local pos = cp.Position + Vector3.new(0,12,0)
+
+	local tween = TweenService:Create(
+		root,
+		TweenInfo.new(1),
+		{CFrame = CFrame.new(pos)}
+	)
+
+	tween:Play()
+	tween.Completed:Wait()
+
+end
+
+-- ativar / desativar
+autoBtn.MouseButton1Click:Connect(function()
+
+	auto = not auto
+
+	if auto then
+		autoBtn.Text = "Auto Checkpoint: ON"
+
+		while auto do
+			for _,cp in ipairs(checkpoints) do
+				if not auto then break end
+				irCheckpoint(cp)
+				task.wait(0.6)
+			end
+		end
+
+	else
+		autoBtn.Text = "Auto Checkpoint: OFF"
+	end
+
+end)
