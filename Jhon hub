@@ -1,0 +1,116 @@
+local Player = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local DeletarAtivado = false
+
+local function CreateGui()
+    if Player.PlayerGui:FindFirstChild("JhonMenu") then 
+        Player.PlayerGui.JhonMenu:Destroy() 
+    end
+
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "JhonMenu"
+    screenGui.Parent = Player.PlayerGui
+    screenGui.ResetOnSpawn = false 
+    
+    local mainBtn = Instance.new("TextButton")
+    mainBtn.Size = UDim2.new(0, 65, 0, 65)
+    mainBtn.Position = UDim2.new(0.05, 0, 0.4, 0)
+    mainBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    mainBtn.Text = "Jhon"
+    mainBtn.TextColor3 = Color3.new(1, 1, 1)
+    mainBtn.Font = Enum.Font.SourceSansBold
+    mainBtn.Parent = screenGui
+    Instance.new("UICorner", mainBtn).CornerRadius = UDim.new(1, 0)
+
+    local panel = Instance.new("Frame")
+    panel.Size = UDim2.new(0, 200, 0, 180) -- Painel um pouco maior para o novo botão
+    panel.Position = UDim2.new(0.2, 0, 0.4, 0)
+    panel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    panel.Visible = false
+    panel.Parent = screenGui
+    Instance.new("UICorner", panel)
+
+    local layout = Instance.new("UIListLayout", panel)
+    layout.Padding = UDim.new(0, 8)
+    layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+    local function createMenuBtn(txt, color)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0.9, 0, 0, 35)
+        btn.Text = txt
+        btn.BackgroundColor3 = color
+        btn.TextColor3 = Color3.new(1, 1, 1)
+        btn.Font = Enum.Font.SourceSansBold
+        btn.Parent = panel
+        Instance.new("UICorner", btn)
+        return btn
+    end
+
+    local btnV1 = createMenuBtn("Pista Superior (7m)", Color3.fromRGB(180, 0, 0))
+    local btnV2 = createMenuBtn("Pista nos Pés (Empurrar)", Color3.fromRGB(120, 0, 0))
+    local btnDel = createMenuBtn("Delete Pista: OFF", Color3.fromRGB(60, 60, 60))
+
+    -- Arrastar Mobile
+    local function makeDraggable(obj)
+        local dragging, inputStart, startPos
+        obj.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = true
+                inputStart = input.Position
+                startPos = obj.Position
+            end
+        end)
+        obj.InputChanged:Connect(function(input)
+            if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+                local delta = input.Position - inputStart
+                obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            end
+        end)
+        obj.InputEnded:Connect(function(input) dragging = false end)
+    end
+
+    makeDraggable(mainBtn)
+    makeDraggable(panel)
+    mainBtn.MouseButton1Click:Connect(function() panel.Visible = not panel.Visible end)
+
+    -- Lógica de Deletar ao Encostar
+    btnDel.MouseButton1Click:Connect(function()
+        DeletarAtivado = not DeletarAtivado
+        btnDel.Text = DeletarAtivado and "Delete Pista: ON" or "Delete Pista: OFF"
+        btnDel.BackgroundColor3 = DeletarAtivado and Color3.fromRGB(0, 120, 0) or Color3.fromRGB(60, 60, 60)
+    end)
+
+    local function spawnPista(heightOffset)
+        local char = Player.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        
+        if hrp then
+            local pista = Instance.new("Part")
+            pista.Name = "JhonPista" -- Nome especial para identificar
+            pista.Size = Vector3.new(45, 1.5, 250)
+            -- Posiciona sem o teletransporte, a física do Roblox vai empurrar o boneco 1m pra cima
+            pista.CFrame = hrp.CFrame * CFrame.new(0, heightOffset, -100) 
+            pista.Anchored = true
+            pista.CanCollide = true
+            pista.BrickColor = BrickColor.new("Bright red")
+            pista.Transparency = 0.5
+            pista.Material = Enum.Material.Neon
+            pista.Parent = workspace
+            
+            -- Detectar Toque para Deletar
+            pista.Touched:Connect(function(hit)
+                if DeletarAtivado and hit.Parent == char then
+                    pista:Destroy()
+                end
+            end)
+
+            game.Debris:AddItem(pista, 60)
+        end
+    end
+
+    btnV1.MouseButton1Click:Connect(function() spawnPista(22) end) -- 7m acima
+    btnV2.MouseButton1Click:Connect(function() spawnPista(-2.8) end) -- Nos pés (ajustado para empurrar 1m)
+end
+
+CreateGui()
